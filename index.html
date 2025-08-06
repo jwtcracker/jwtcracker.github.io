@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JWT Secret Key Cracker</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+        h1 {
+            text-align: center;
+            color: #00ff41;
+            text-shadow: 0 0 10px #00ff41;
+            margin-bottom: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #00ff41;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid #00ff41;
+            border-radius: 5px;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            box-sizing: border-box;
+        }
+        button {
+            background: linear-gradient(45deg, #ff6b35, #f7931e);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.3);
+        }
+        .paypal-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 112, 186, 0.4);
+        }
+        .results {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 5px;
+            border-left: 4px solid #00ff41;
+        }
+        .success {
+            color: #00ff41;
+            font-weight: bold;
+        }
+        .failure {
+            color: #ff6b35;
+        }
+        .status {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+            background: rgba(0, 0, 0, 0.3);
+            word-wrap: break-word;
+        }
+        .progress {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        a {
+            color: #00ff41;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+            color: #32cd32;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff41, #32cd32);
+            width: 0%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔓 JWT Secret Key Cracker</h1>
+        
+        <div class="input-group">
+            <label for="jwt">JWT Token:</label>
+            <textarea id="jwt" rows="4" placeholder="Enter JWT token here...">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.39jkN-bckg4fbZQEb0xHIxzYL9qI_g4c4WyzEYNHZok</textarea>
+        </div>
+
+        <div class="input-group">
+            <label for="wordlistFile">Upload Wordlist (Optional):</label>
+            <input type="file" id="wordlistFile" accept=".txt,.list" style="margin-bottom: 10px;">
+            <div style="font-size: 12px; color: #ccc; margin-top: 5px;">
+                📥 <strong>Recommended wordlists to download first:</strong><br>
+                • <a href="https://raw.githubusercontent.com/wallarm/jwt-secrets/refs/heads/master/jwt.secrets.list" target="_blank" style="color: #00ff41;">JWT Secrets List</a> (Right-click → Save as → jwt-secrets.txt)<br>
+                • <a href="https://raw.githubusercontent.com/ViktorMares/rockyou_strong_passwords/refs/heads/main/rockyou_strong.txt" target="_blank" style="color: #00ff41;">RockYou Strong Passwords</a> (Right-click → Save as → rockyou-strong.txt)
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 20px;">
+            <button onclick="crackJWT()">🚀 Start Basic Cracking</button>
+            <button onclick="crackWithUploadedFile()">📁 Crack with Uploaded Wordlist</button>
+            <button onclick="clearResults()">🗑️ Clear Results</button>
+        </div>
+
+        <div style="text-align: center; margin: 20px 0;">
+            <button onclick="openDonation()" class="paypal-btn" style="background: linear-gradient(45deg, #0070ba, #003087); padding: 15px 30px; font-size: 16px; font-weight: bold; border: none; border-radius: 8px; color: white; cursor: pointer; box-shadow: 0 4px 15px rgba(0, 112, 186, 0.3); transition: all 0.3s;">
+                <svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align: middle; margin-right: 8px;" fill="currentColor">
+                    <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a.7.7 0 0 1-.706.616h-2.65c-.524 0-.968.382-1.05.9l-.84 5.32c-.082.518-.564.9-1.088.9H12.25c-.524 0-.968.382-1.05.9l-.84 5.32c-.082.518-.564.9-1.088.9H6.634c-.282 0-.47-.26-.4-.538l2.65-16.798c.047-.297.312-.522.616-.522h2.88c1.92 0 3.44.407 4.32 1.357.8.864 1.034 2.097.522 3.545z"/>
+                </svg>
+                <strong>Support Me</strong>
+            </button>
+        </div>
+
+        <div class="progress" id="progressContainer" style="display: none;">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const commonSecrets = [
+            'secret',
+            'password',
+            'jwt',
+            'key',
+            'token',
+            'admin',
+            'root',
+            '123456',
+            'password123',
+            'secret123',
+            'qwerty',
+            'abc123',
+            'test',
+            'development',
+            'dev',
+            'prod',
+            'production',
+            'api',
+            'user',
+            'default',
+            'changeme',
+            'temp',
+            'demo',
+            'sample',
+            'example',
+            'mykey',
+            'mysecret',
+            'secretkey',
+            'jwtkey',
+            'jwtsecret',
+            'supersecret',
+            'topsecret',
+            '12345',
+            '1234567890',
+            'letmein',
+            'welcome',
+            'hello',
+            'world',
+            'login',
+            'access',
+            'secure',
+            'private',
+            'public',
+            'master',
+            'main',
+            'app',
+            'application',
+            'system',
+            'server',
+            'client'
+        ];
+
+        const jwtSecrets = [
+            'secret',
+            'jwt_secret',
+            'secretkey',
+            'jwtsecret',
+            'key',
+            'your-256-bit-secret',
+            'your_secret_key',
+            'jwt-secret',
+            'mysecretkey',
+            'my_jwt_secret',
+            'supersecret',
+            'jwt_key',
+            'secretjwt',
+            'your-secret',
+            'jwt',
+            'password',
+            'admin',
+            'root',
+            'test',
+            'dev',
+            'development',
+            'prod',
+            'production',
+            'staging',
+            'default',
+            'changeme',
+            'temp',
+            'demo',
+            'sample',
+            'example',
+            'mykey',
+            'topsecret',
+            'api_secret',
+            'api_key',
+            'token_secret',
+            'access_token_secret',
+            'refresh_token_secret',
+            'session_secret',
+            'cookie_secret',
+            'auth_secret',
+            'login_secret',
+            'user_secret',
+            'client_secret',
+            'server_secret',
+            'private_key',
+            'public_key',
+            'secret_key',
+            'encryption_key',
+            'signing_key',
+            'verification_key',
+            '123456',
+            'password123',
+            'secret123',
+            'qwerty',
+            'abc123',
+            '12345',
+            '1234567890',
+            'letmein',
+            'welcome',
+            'hello',
+            'world',
+            'login',
+            'access',
+            'secure',
+            'private',
+            'public',
+            'master',
+            'main',
+            'app',
+            'application',
+            'system',
+            'database',
+            'db_secret',
+            'database_secret',
+            'mongodb_secret',
+            'mysql_secret',
+            'postgres_secret',
+            'redis_secret',
+            'jwt-key',
+            'jwt.secret',
+            'jwt_token',
+            'bearer_token',
+            'access_token',
+            'refresh_token',
+            'id_token',
+            'token_key',
+            'auth_key',
+            'session_key',
+            'cookie_key',
+            'csrf_secret',
+            'xsrf_secret',
+            'api-key',
+            'apikey',
+            'api.key',
+            'client-secret',
+            'clientsecret',
+            'client.secret',
+            'server-secret',
+            'serversecret',
+            'server.secret',
+            'app-secret',
+            'appsecret',
+            'app.secret',
+            'web-secret',
+            'websecret',
+            'web.secret',
+            'mobile-secret',
+            'mobilesecret',
+            'mobile.secret',
+            'nodejs_secret',
+            'express_secret',
+            'django_secret',
+            'flask_secret',
+            'laravel_secret',
+            'spring_secret',
+            'rails_secret'
+        ];
+
+        const rockyouStrong = [
+            'password',
+            '123456789',
+            'qwertyuiop',
+            'asdfghjkl',
+            'zxcvbnm123',
+            'password123',
+            'administrator',
+            'welcome123',
+            'letmein123',
+            'monkey123',
+            'dragon123',
+            'sunshine123',
+            'iloveyou123',
+            'princess123',
+            'football123',
+            'charlie123',
+            'aa123456',
+            'password1',
+            'trustno1',
+            'starwars',
+            'freedom',
+            'whatever',
+            'icecream',
+            'computer',
+            'internet',
+            'superman',
+            'michael123',
+            'jennifer123',
+            'jordan123',
+            'michelle123',
+            'mindy123',
+            'patrick123',
+            '123abc',
+            'abc123',
+            'money123',
+            'flowers123',
+            'master123',
+            'samsung123',
+            'jesus123',
+            'maverick',
+            'pokemon',
+            'basketball',
+            'soccer123',
+            'baseball123',
+            'hockey123',
+            'tennis123',
+            'volleyball123',
+            'swimming123',
+            'running123',
+            'dancing123',
+            'singing123',
+            'reading123',
+            'writing123',
+            'cooking123',
+            'traveling123',
+            'adventure123',
+            'discovery123',
+            'explorer123',
+            'warrior123',
+            'champion123',
+            'victory123',
+            'success123',
+            'achievement123',
+            'excellence123',
+            'brilliant123',
+            'amazing123',
+            'fantastic123',
+            'incredible123',
+            'wonderful123',
+            'beautiful123',
+            'gorgeous123',
+            'stunning123',
+            'magnificent123',
+            'spectacular123',
+            'marvelous123',
+            'outstanding123',
+            'remarkable123',
+            'extraordinary123',
+            'exceptional123',
+            'phenomenal123',
+            'astonishing123',
+            'breathtaking123',
+            'mindboggling',
+            'mindblowing123',
+            'jawdropping123',
+            'eyeopening123',
+            'heartwarming123',
+            'heartbreaking123',
+            'heartpounding123',
+            'bloodcurdling',
+            'spinechilling',
+            'nerveracking',
+            'hairraising123',
+            'bonechilling123',
+            'goosebumps123',
+            'adrenaline123',
+            'excitement123',
+            'enthusiasm123',
+            'passion123',
+            'dedication123',
+            'commitment123',
+            'determination123',
+            'perseverance123',
+            'persistence123',
+            'resilience123',
+            'strength123',
+            'courage123',
+            'bravery123',
+            'fearless123',
+            'confident123',
+            'ambitious123',
+            'motivated123',
+            'inspired123',
+            'creative123',
+            'innovative123',
+            'imaginative123',
+            'artistic123',
+            'musical123',
+            'poetic123',
+            'romantic123',
+            'passionate123',
+            'loving123',
+            'caring123',
+            'compassionate123',
+            'empathetic123',
+            'understanding123',
+            'patient123',
+            'tolerant123',
+            'forgiving123',
+            'generous123',
+            'charitable123',
+            'helpful123',
+            'supportive123',
+            'encouraging123',
+            'motivating123',
+            'uplifting123',
+            'positive123',
+            'optimistic123',
+            'hopeful123',
+            'cheerful123',
+            'joyful123',
+            'happy123',
+            'delighted123',
+            'pleased123',
+            'satisfied123',
+            'content123',
+            'peaceful123',
+            'serene123',
+            'tranquil123',
+            'calm123',
+            'relaxed123',
+            'comfortable123',
+            'cozy123',
+            'warm123',
+            'friendly123',
+            'sociable123',
+            'outgoing123',
+            'extroverted123',
+            'introverted123',
+            'thoughtful123',
+            'reflective123',
+            'contemplative123',
+            'philosophical123',
+            'intellectual123',
+            'intelligent123',
+            'smart123',
+            'clever123',
+            'witty123',
+            'humorous123',
+            'funny123',
+            'entertaining123',
+            'amusing123',
+            'delightful123',
+            'charming123',
+            'attractive123',
+            'appealing123',
+            'interesting123',
+            'fascinating123',
+            'captivating123',
+            'enchanting123',
+            'mesmerizing123',
+            'hypnotic123',
+            'magnetic123',
+            'irresistible123',
+            'compelling123',
+            'persuasive123',
+            'convincing123',
+            'influential123',
+            'powerful123',
+            'strong123',
+            'mighty123',
+            'invincible123',
+            'unstoppable123',
+            'unbeatable123',
+            'undefeatable123',
+            'invulnerable123',
+            'indestructible123',
+            'impenetrable123',
+            'impervious123',
+            'immune123',
+            'protected123',
+            'secure123',
+            'safe123',
+            'guarded123',
+            'defended123',
+            'shielded123',
+            'armored123',
+            'fortified123',
+            'reinforced123',
+            'strengthened123',
+            'enhanced123',
+            'improved123',
+            'upgraded123',
+            'advanced123',
+            'sophisticated123',
+            'complex123',
+            'complicated123',
+            'intricate123',
+            'elaborate123',
+            'detailed123',
+            'thorough123',
+            'comprehensive123',
+            'complete123',
+            'total123',
+            'absolute123',
+            'perfect123',
+            'flawless123',
+            'impeccable123',
+            'pristine123',
+            'spotless123',
+            'immaculate123',
+            'pure123',
+            'clean123',
+            'clear123',
+            'transparent123',
+            'obvious123',
+            'evident123',
+            'apparent123',
+            'visible123',
+            'noticeable123',
+            'observable123',
+            'detectable123',
+            'perceptible123',
+            'recognizable123',
+            'identifiable123',
+            'distinguishable123',
+            'memorable123',
+            'unforgettable123',
+            'remarkable123'
+        ];
+
+        function base64UrlDecode(str) {
+            str = str.replace(/-/g, '+').replace(/_/g, '/');
+            while (str.length % 4) {
+                str += '=';
+            }
+            return atob(str);
+        }
+
+        function base64UrlEncode(str) {
+            return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+        }
+
+        async function verifyJWT(token, secret) {
+            try {
+                const [headerB64, payloadB64, signatureB64] = token.split('.');
+                const data = headerB64 + '.' + payloadB64;
+                
+                // Use Web Crypto API for HMAC-SHA256
+                const encoder = new TextEncoder();
+                const keyData = encoder.encode(secret);
+                const messageData = encoder.encode(data);
+                
+                const key = await crypto.subtle.importKey(
+                    'raw',
+                    keyData,
+                    { name: 'HMAC', hash: 'SHA-256' },
+                    false,
+                    ['sign']
+                );
+                
+                const signatureBuffer = await crypto.subtle.sign('HMAC', key, messageData);
+                const signatureArray = new Uint8Array(signatureBuffer);
+                
+                // Convert to base64
+                let binary = '';
+                signatureArray.forEach(byte => binary += String.fromCharCode(byte));
+                const base64 = btoa(binary);
+                
+                // Convert to base64url
+                const base64url = base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+                
+                return base64url === signatureB64;
+            } catch (e) {
+                console.error('Error verifying JWT:', e);
+                return false;
+            }
+        }
+
+        async function fetchWordlist(url, name) {
+            const results = document.getElementById('results');
+            try {
+                results.innerHTML = `<div class="status">📥 Downloading ${name} wordlist...</div>`;
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const text = await response.text();
+                const secrets = text.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+                results.innerHTML = `<div class="status">✅ Downloaded ${secrets.length} secrets from ${name}</div>`;
+                return secrets;
+            } catch (error) {
+                results.innerHTML = `<div class="failure">❌ Failed to download ${name}: ${error.message}</div>`;
+                return null;
+            }
+        }
+
+        async function crackWithWordlist(wordlistUrl, wordlistName, maxSecrets = null) {
+            const jwt = document.getElementById('jwt').value.trim();
+            const results = document.getElementById('results');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            
+            if (!jwt) {
+                results.innerHTML = '<div class="failure">Please enter a JWT token</div>';
+                return;
+            }
+
+            if (jwt.split('.').length !== 3) {
+                results.innerHTML = '<div class="failure">Invalid JWT format</div>';
+                return;
+            }
+
+            // Fetch the wordlist
+            const secrets = await fetchWordlist(wordlistUrl, wordlistName);
+            if (!secrets) return;
+
+            // Limit the number of secrets if specified (for performance)
+            const secretsToTest = maxSecrets ? secrets.slice(0, maxSecrets) : secrets;
+            const total = secretsToTest.length;
+
+            results.innerHTML = `<div class="status">🔍 Starting ${wordlistName} attack with ${total} secrets...</div>`;
+            progressContainer.style.display = 'block';
+
+            let found = false;
+            let tested = 0;
+
+            for (const secret of secretsToTest) {
+                tested++;
+                const progress = (tested / total) * 100;
+                progressBar.style.width = progress + '%';
+
+                if (tested % 100 === 0 || tested === total) {
+                    results.innerHTML = `
+                        <div class="status">🔍 Testing "${secret.substring(0, 20)}${secret.length > 20 ? '...' : ''}" (${tested}/${total})</div>
+                    `;
+                }
+
+                if (await verifyJWT(jwt, secret)) {
+                    found = true;
+                    progressContainer.style.display = 'none';
+                    
+                    const [header, payload] = jwt.split('.');
+                    const decodedHeader = JSON.parse(base64UrlDecode(header));
+                    const decodedPayload = JSON.parse(base64UrlDecode(payload));
+                    
+                    results.innerHTML = `
+                        <div class="success">✅ SECRET FOUND WITH ${wordlistName.toUpperCase()}!</div>
+                        <div class="status">🔑 Secret Key: <strong>"${secret}"</strong></div>
+                        <div class="status">📊 Found after testing ${tested} secrets</div>
+                        <div class="status">📋 Header: <pre>${JSON.stringify(decodedHeader, null, 2)}</pre></div>
+                        <div class="status">📋 Payload: <pre>${JSON.stringify(decodedPayload, null, 2)}</pre></div>
+                        <div class="status">⚠️ This JWT is vulnerable due to weak secret key!</div>
+                    `;
+                    break;
+                }
+
+                // Add small delay every 100 attempts to keep UI responsive
+                if (tested % 100 === 0) {
+                    await new Promise(resolve => setTimeout(resolve, 10));
+                }
+            }
+
+            if (!found) {
+                progressContainer.style.display = 'none';
+                results.innerHTML = `
+                    <div class="failure">❌ Secret not found in ${wordlistName}</div>
+                    <div class="status">Tested ${tested} secrets from ${wordlistName}. The JWT might use:</div>
+                    <div class="status">• A stronger secret not in this wordlist</div>
+                    <div class="status">• A different algorithm (RS256, etc.)</div>
+                    <div class="status">• A custom/random secret key</div>
+                `;
+            }
+        }
+
+        async function crackJWT() {
+            const jwt = document.getElementById('jwt').value.trim();
+            const results = document.getElementById('results');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            
+            if (!jwt) {
+                results.innerHTML = '<div class="failure">Please enter a JWT token</div>';
+                return;
+            }
+
+            // Validate JWT format
+            if (jwt.split('.').length !== 3) {
+                results.innerHTML = '<div class="failure">Invalid JWT format</div>';
+                return;
+            }
+
+            results.innerHTML = '<div class="status">🔍 Starting brute force attack...</div>';
+            progressContainer.style.display = 'block';
+
+            let found = false;
+            const total = commonSecrets.length;
+
+            for (let i = 0; i < total; i++) {
+                const secret = commonSecrets[i];
+                const progress = ((i + 1) / total) * 100;
+                progressBar.style.width = progress + '%';
+
+                results.innerHTML = `
+                    <div class="status">🔍 Trying secret: "${secret}" (${i + 1}/${total})</div>
+                `;
+
+                // Now using async verifyJWT
+                if (await verifyJWT(jwt, secret)) {
+                    found = true;
+                    progressContainer.style.display = 'none';
+                    
+                    // Decode payload for display
+                    const [header, payload] = jwt.split('.');
+                    const decodedHeader = JSON.parse(base64UrlDecode(header));
+                    const decodedPayload = JSON.parse(base64UrlDecode(payload));
+                    
+                    results.innerHTML = `
+                        <div class="success">✅ SECRET FOUND!</div>
+                        <div class="status">🔑 Secret Key: <strong>"${secret}"</strong></div>
+                        <div class="status">📋 Header: <pre>${JSON.stringify(decodedHeader, null, 2)}</pre></div>
+                        <div class="status">📋 Payload: <pre>${JSON.stringify(decodedPayload, null, 2)}</pre></div>
+                        <div class="status">⚠️ This JWT is vulnerable due to weak secret key!</div>
+                    `;
+                    break;
+                }
+
+                // Small delay to show progress
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+
+            if (!found) {
+                progressContainer.style.display = 'none';
+                results.innerHTML = `
+                    <div class="failure">❌ Secret not found in common list</div>
+                    <div class="status">Tried ${total} common secrets. The JWT might use:</div>
+                    <div class="status">• A strong/random secret key</div>
+                    <div class="status">• A different algorithm (RS256, etc.)</div>
+                    <div class="status">• A custom secret not in our wordlist</div>
+                `;
+            }
+        }
+
+        async function crackWithJWTSecrets() {
+            await crackWithWordlist(
+                'https://raw.githubusercontent.com/wallarm/jwt-secrets/refs/heads/master/jwt.secrets.list',
+                'JWT Secrets List'
+            );
+        }
+
+        async function crackWithRockyou() {
+            // Limit RockYou to first 50000 passwords for reasonable performance
+            await crackWithWordlist(
+                'https://raw.githubusercontent.com/ViktorMares/rockyou_strong_passwords/refs/heads/main/rockyou_strong.txt',
+                'RockYou Strong',
+                50000
+            );
+        }
+
+        async function readUploadedFile() {
+            const fileInput = document.getElementById('wordlistFile');
+            const results = document.getElementById('results');
+            
+            if (!fileInput.files || fileInput.files.length === 0) {
+                results.innerHTML = '<div class="failure">❌ Please select a wordlist file first</div>';
+                return null;
+            }
+
+            const file = fileInput.files[0];
+            const fileName = file.name;
+            
+            try {
+                results.innerHTML = `<div class="status">📖 Reading wordlist file: ${fileName}...</div>`;
+                
+                const text = await file.text();
+                const secrets = text.split(/[\r\n]+/)
+                    .map(line => line.trim())
+                    .filter(line => line && !line.startsWith('#') && line.length > 0);
+                    
+                if (secrets.length === 0) {
+                    results.innerHTML = '<div class="failure">❌ No valid secrets found in the file</div>';
+                    return null;
+                }
+                
+                results.innerHTML = `<div class="status">✅ Loaded ${secrets.length} secrets from ${fileName}</div>`;
+                return secrets;
+            } catch (error) {
+                results.innerHTML = `<div class="failure">❌ Failed to read file: ${error.message}</div>`;
+                return null;
+            }
+        }
+
+        async function crackWithUploadedFile() {
+            const jwt = document.getElementById('jwt').value.trim();
+            const results = document.getElementById('results');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            
+            if (!jwt) {
+                results.innerHTML = '<div class="failure">Please enter a JWT token</div>';
+                return;
+            }
+
+            if (jwt.split('.').length !== 3) {
+                results.innerHTML = '<div class="failure">Invalid JWT format</div>';
+                return;
+            }
+
+            // Read the uploaded wordlist
+            const secrets = await readUploadedFile();
+            if (!secrets || secrets.length === 0) {
+                return;
+            }
+
+            const total = secrets.length;
+            const fileName = document.getElementById('wordlistFile').files[0].name;
+            
+            results.innerHTML = `<div class="status">🔍 Starting attack with ${fileName} (${total} secrets)...</div>`;
+            progressContainer.style.display = 'block';
+
+            let found = false;
+            let tested = 0;
+
+            for (const secret of secrets) {
+                tested++;
+                const progress = (tested / total) * 100;
+                progressBar.style.width = progress + '%';
+
+                // Update UI every 100 attempts or on last attempt
+                if (tested % 100 === 0 || tested === total) {
+                    results.innerHTML = `
+                        <div class="status">🔍 Testing "${secret.substring(0, 25)}${secret.length > 25 ? '...' : ''}" (${tested}/${total})</div>
+                    `;
+                }
+
+                if (await verifyJWT(jwt, secret)) {
+                    found = true;
+                    progressContainer.style.display = 'none';
+                    
+                    const [header, payload] = jwt.split('.');
+                    const decodedHeader = JSON.parse(base64UrlDecode(header));
+                    const decodedPayload = JSON.parse(base64UrlDecode(payload));
+                    
+                    results.innerHTML = `
+                        <div class="success">✅ SECRET FOUND IN ${fileName.toUpperCase()}!</div>
+                        <div class="status">🔑 Secret Key: <strong>"${secret}"</strong></div>
+                        <div class="status">📊 Found after testing ${tested}/${total} secrets</div>
+                        <div class="status">📁 Wordlist: ${fileName}</div>
+                        <div class="status">📋 Header: <pre>${JSON.stringify(decodedHeader, null, 2)}</pre></div>
+                        <div class="status">📋 Payload: <pre>${JSON.stringify(decodedPayload, null, 2)}</pre></div>
+                        <div class="status">⚠️ This JWT is vulnerable due to weak secret key!</div>
+                    `;
+                    break;
+                }
+
+                // Add small delay every 100 attempts to keep UI responsive
+                if (tested % 100 === 0) {
+                    await new Promise(resolve => setTimeout(resolve, 5));
+                }
+            }
+
+            if (!found) {
+                progressContainer.style.display = 'none';
+                results.innerHTML = `
+                    <div class="failure">❌ Secret not found in ${fileName}</div>
+                    <div class="status">📊 Tested all ${tested} secrets from ${fileName}</div>
+                    <div class="status">💭 The JWT might use:</div>
+                    <div class="status">• A stronger secret not in this wordlist</div>
+                    <div class="status">• A different algorithm (RS256, ES256, etc.)</div>
+                    <div class="status">• A custom/random secret key</div>
+                    <div class="status">• Try a different wordlist with more secrets</div>
+                `;
+            }
+        }
+
+        function openDonation() {
+            // PayPal donation link with correct username
+            const paypalUsername = 'salitynau';
+            const donationAmount = '2.00'; // $2 USD
+            
+            // PayPal.me link with USD currency
+            const paypalMeUrl = `https://paypal.me/${paypalUsername}/${donationAmount}USD`;
+            
+            // Open in new tab
+            window.open(paypalMeUrl, '_blank');
+            
+            // Show thank you message
+            const results = document.getElementById('results');
+            results.innerHTML = `
+                <div class="success">Thank you for your support!</div>
+                <div class="status">🌟 Your contribution helps maintain this free tool</div>
+                <div class="status">💳 PayPal donation page opened ($2.00 USD)</div>
+                <div class="status">📧 Supporting: @${paypalUsername}</div>
+            `;
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('progressContainer').style.display = 'none';
+            document.getElementById('progressBar').style.width = '0%';
+        }
+    </script>
+		<div style="border: 1px solid #f5c2c7; background-color: #f8d7da; color: #842029; padding: 16px; margin: 20px 0; border-radius: 8px; font-family: Arial, sans-serif; font-size: 14px;">
+		  <strong>Disclaimer:</strong> This tool is provided strictly for <strong>educational</strong> and <strong>authorized security testing</strong> purposes only. 
+		  Unauthorized access, use, or testing of systems without explicit permission is illegal and unethical. 
+		  The developers of this project accept no responsibility for any misuse or damage caused by the use of this tool. 
+		  By using this software, you agree to comply with all applicable laws and ethical guidelines.
+		</div>
+		
+</body>
+</html>
